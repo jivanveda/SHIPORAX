@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Login — Shipping Panel</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    background: #0f1117;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+  }
+  .card {
+    background: #1a1d27;
+    border: 1px solid #2a2d3e;
+    border-radius: 16px;
+    padding: 48px 40px;
+    width: 100%; max-width: 400px;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #1e3a5f; color: #60a5fa;
+    font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+    padding: 4px 12px; border-radius: 20px; margin-bottom: 20px;
+  }
+  h1 { color: #f1f5f9; font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+  p.sub { color: #64748b; font-size: 14px; margin-bottom: 32px; }
+  label { display: block; color: #94a3b8; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+  input {
+    width: 100%; padding: 12px 14px; background: #0f1117;
+    border: 1px solid #2a2d3e; border-radius: 8px;
+    color: #f1f5f9; font-size: 15px; outline: none;
+    transition: border-color .2s;
+  }
+  input:focus { border-color: #3b82f6; }
+  .field { margin-bottom: 20px; }
+  button {
+    width: 100%; padding: 13px; background: #2563eb;
+    color: #fff; font-size: 15px; font-weight: 600; border: none;
+    border-radius: 8px; cursor: pointer; transition: background .2s;
+    margin-top: 8px;
+  }
+  button:hover { background: #1d4ed8; }
+  button:disabled { background: #374151; color: #6b7280; cursor: not-allowed; }
+  .error {
+    background: #2d1515; border: 1px solid #7f1d1d; color: #fca5a5;
+    padding: 10px 14px; border-radius: 8px; font-size: 13px;
+    margin-bottom: 16px; display: none;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="badge">🔐 Admin Access</div>
+  <h1>Admin Login</h1>
+  <p class="sub">Shipping Panel Administration</p>
+  <div class="error" id="err"></div>
+  <div class="field">
+    <label>Email</label>
+    <input type="email" id="email" placeholder="admin@example.com" autocomplete="username">
+  </div>
+  <div class="field">
+    <label>Password</label>
+    <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+  </div>
+  <button id="btn" onclick="login()">Sign In as Admin</button>
+</div>
+<script>
+  // Check if already logged in
+  if (localStorage.getItem('adminToken')) {
+    window.location.href = '/admin/index.html';
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+
+  async function login() {
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const btn      = document.getElementById('btn');
+    const err      = document.getElementById('err');
+
+    err.style.display = 'none';
+    if (!email || !password) { showErr('Please enter email and password'); return; }
+
+    btn.disabled    = true;
+    btn.textContent = 'Signing in…';
+
+    try {
+      const res  = await fetch('/api/auth/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Login failed');
+
+      localStorage.setItem('adminToken', data.token);
+      localStorage.setItem('adminUser',  JSON.stringify(data.user));
+      window.location.href = '/admin/index.html';
+    } catch (e) {
+      showErr(e.message);
+      btn.disabled    = false;
+      btn.textContent = 'Sign In as Admin';
+    }
+  }
+
+  function showErr(msg) {
+    const el = document.getElementById('err');
+    el.textContent    = msg;
+    el.style.display  = 'block';
+  }
+</script>
+</body>
+</html>
